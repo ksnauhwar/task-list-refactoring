@@ -44,9 +44,13 @@ public final class TaskList {
         for (Map.Entry<String, List<com.codurance.training.tasks.Task>> project : tasks.entrySet()) {
             writer.write(project.getKey());
             writer.write("\n");
-            for (com.codurance.training.tasks.Task task : project.getValue()) {
-                writer.write(String.format("[%c] %d: %s%n", (task.isDone() ? 'x' : ' '), task.getId(), task.getDescription()));
-            }
+            format(project.getValue(), writer);
+        }
+    }
+
+    private static void format(List<Task> tasks, Writer writer) throws IOException {
+        for (Task task : tasks) {
+            writer.write(String.format("[%c] %d: %s%n", (task.isDone() ? 'x' : ' '), task.getId(), task.getDescription()));
         }
     }
 
