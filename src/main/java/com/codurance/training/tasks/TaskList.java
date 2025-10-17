@@ -11,7 +11,7 @@ import static java.lang.System.out;
 
 public final class TaskList {
 
-    private final Map<String, List<Task>> tasks = new LinkedHashMap<>();
+    private static final Map<String, List<Task>> tasks = new LinkedHashMap<>();
     private final Writer writer;
     private long lastId = 0;
 
@@ -41,7 +41,12 @@ public final class TaskList {
     }
 
     private void show() throws IOException {
-        for (Map.Entry<String, List<com.codurance.training.tasks.Task>> project : tasks.entrySet()) {
+        formatProject(writer);
+    }
+
+    //TODO static
+    private static void formatProject(Writer writer) throws IOException {
+        for (Map.Entry<String, List<Task>> project : tasks.entrySet()) {
             writer.write(project.getKey());
             writer.write("\n");
             Tasks.format(project.getValue(), writer);
@@ -64,11 +69,11 @@ public final class TaskList {
     }
 
     private void addTask(String project, String description) {
-        List<com.codurance.training.tasks.Task> projectTasks = tasks.get(project);
+        List<Task> projectTasks = tasks.get(project);
         if (projectTasks == null) {
             throw new IllegalArgumentException("Unknown project: " + project);
         }
-        projectTasks.add(new com.codurance.training.tasks.Task(nextId(), description, false));
+        projectTasks.add(new Task(nextId(), description, false));
     }
 
     private void check(String idString) {
@@ -81,8 +86,8 @@ public final class TaskList {
 
     private void setDone(String idString, boolean done) {
         int id = Integer.parseInt(idString);
-        for (Map.Entry<String, List<com.codurance.training.tasks.Task>> project : tasks.entrySet()) {
-            for (com.codurance.training.tasks.Task task : project.getValue()) {
+        for (Map.Entry<String, List<Task>> project : tasks.entrySet()) {
+            for (Task task : project.getValue()) {
                 if (task.getId() == id) {
                     task.setDone(done);
                     return;
