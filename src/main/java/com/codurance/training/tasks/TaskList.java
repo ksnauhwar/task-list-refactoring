@@ -43,13 +43,13 @@ public final class TaskList {
         task.formatProject(tasks, writer);
     }
 
-    private void add(String commandLine) {
-        String[] subcommandRest = commandLine.split(" ", 2);
-        String subcommand = subcommandRest[0];
-        if (subcommand.equals("project")) {
-            addProject(subcommandRest[1]);
-        } else if (subcommand.equals("task")) {
-            String[] projectTask = subcommandRest[1].split(" ", 2);
+    private void add(String input) {
+        String[] tokens = input.split(" ", 2);
+        String name = tokens[0];
+        if (name.equals("project")) {
+            addProject(tokens[1]);
+        } else if (name.equals("task")) {
+            String[] projectTask = tokens[1].split(" ", 2);
             addTask(projectTask[0], projectTask[1]);
         }
     }
