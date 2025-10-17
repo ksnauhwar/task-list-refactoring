@@ -2,16 +2,13 @@ package com.codurance.training.tasks;
 
 import java.io.IOException;
 import java.io.Writer;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 import static java.lang.System.out;
 
 public final class TaskList {
 
-    private static final Map<String, List<Task>> tasks = new LinkedHashMap<>();
+    final Map<String, List<Task>> tasks = new LinkedHashMap<>();
     private final Writer writer;
     private long lastId = 0;
 
@@ -41,16 +38,9 @@ public final class TaskList {
     }
 
     private void show() throws IOException {
-        formatProject(writer);
-    }
 
-    //TODO static
-    private static void formatProject(Writer writer) throws IOException {
-        for (Map.Entry<String, List<Task>> project : tasks.entrySet()) {
-            writer.write(project.getKey());
-            writer.write("\n");
-            Tasks.format(project.getValue(), writer);
-        }
+        Tasks task = new Tasks();
+        task.formatProject(tasks, writer);
     }
 
     private void add(String commandLine) {
@@ -77,17 +67,17 @@ public final class TaskList {
     }
 
     private void check(String idString) {
-        setDone(idString, true);
+        setDone(idString, true, tasks.entrySet());
     }
 
     private void uncheck(String idString) {
-        setDone(idString, false);
+        setDone(idString, false, tasks.entrySet());
     }
 
-    private void setDone(String idString, boolean done) {
+    private void setDone(String idString, boolean done, Set<Map.Entry<String, List<Task>>> tasks) {
         int id = Integer.parseInt(idString);
-        for (Map.Entry<String, List<Task>> project : tasks.entrySet()) {
-            for (Task task : project.getValue()) {
+        for (Map.Entry<String, List<Task>> project : tasks) {
+            for (Task task :project.getValue()) {
                 if (task.getId() == id) {
                     task.setDone(done);
                     return;
