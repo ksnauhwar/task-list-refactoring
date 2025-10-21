@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.Writer;
 import java.util.*;
 
+import static java.lang.System.lineSeparator;
 import static java.lang.System.out;
 
 public final class TaskList {
@@ -11,54 +12,32 @@ public final class TaskList {
     private final Projects project = new Projects();
     private final Writer writer;
     private long lastId = 0;
+    private final CommandFactory commandFactory;
 
     public TaskList(Writer writer) {
         this.writer = writer;
+        this.commandFactory = new CommandFactory(this, project, writer);
     }
 
-    public void execute(String commandLine) throws Exception {
-        String[] commandRest = commandLine.split(" ", 2);
-        String command = commandRest[0];
-        switch (command) {
-            case "show":
-                show();
-                break;
-            case "add":
-                add(commandRest[1]);
-                break;
-            case "check":
-                check(commandRest[1]);
-                break;
-            case "uncheck":
-                uncheck(commandRest[1]);
-                break;
-            default:
-                throw new IllegalArgumentException("Unknown command: " + command);
-        }
+    public void execute(String input) throws Exception {
+        String[] tokens = input.split(" ", 2);
+        String commandName = tokens[0];
+        String args = tokens.length > 1 ? tokens[1] : "";
+
+        Command command = commandFactory.getCommand(commandName);
+        command.execute(args);
     }
 
-    private void show() throws IOException {
+     void show() throws IOException {
         project.formatProjects(writer);
 
     }
 
-    //bad name
-    private void add(String input) {
-        String[] tokens = input.split(" ", 2);
-        String name = tokens[0];
-        if (name.equals("project")) {
-            addProject(tokens[1]);
-        } else if (name.equals("task")) {
-            String[] projectTask = tokens[1].split(" ", 2);
-            addTask(projectTask[0], projectTask[1]);
-        }
-    }
-
-    private void addProject(String name) {
+    void addProject(String name) {
         project.addProject(name, new ArrayList<>());
     }
 
-    private void addTask(String projectName, String description) {
+    void addTask(String projectName, String description) {
         Tasks projectTasks = project.getTask(projectName);
         if (projectTasks == null) {
             throw new IllegalArgumentException("Unknown project: " + projectName);
@@ -66,11 +45,11 @@ public final class TaskList {
         projectTasks.add(new Task(nextId(), description, false));
     }
 
-    private void check(String idString) {
+    void check(String idString) {
         setDone(idString, true, project.getAll().entrySet());
     }
 
-    private void uncheck(String idString) {
+    void uncheck(String idString) {
         setDone(idString, false, project.getAll().entrySet());
     }
 
