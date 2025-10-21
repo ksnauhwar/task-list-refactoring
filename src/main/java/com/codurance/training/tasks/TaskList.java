@@ -8,7 +8,7 @@ import static java.lang.System.out;
 
 public final class TaskList {
 
-    final Map<String, Tasks> tasks = new LinkedHashMap<>();
+    private final Projects project = new Projects();
     private final Writer writer;
     private long lastId = 0;
 
@@ -38,8 +38,6 @@ public final class TaskList {
     }
 
     private void show() throws IOException {
-
-        Projects project = new Projects(tasks);
         project.formatProjects(writer);
 
     }
@@ -57,29 +55,29 @@ public final class TaskList {
     }
 
     private void addProject(String name) {
-        tasks.put(name, new Tasks());
+        project.addProject(name, new ArrayList<>());
     }
 
-    private void addTask(String project, String description) {
-        Tasks projectTasks = tasks.get(project);
+    private void addTask(String projectName, String description) {
+        Tasks projectTasks = project.getTask(projectName);
         if (projectTasks == null) {
-            throw new IllegalArgumentException("Unknown project: " + project);
+            throw new IllegalArgumentException("Unknown project: " + projectName);
         }
         projectTasks.add(new Task(nextId(), description, false));
     }
 
     private void check(String idString) {
-        setDone(idString, true, tasks.entrySet());
+        setDone(idString, true, project.getAll().entrySet());
     }
 
     private void uncheck(String idString) {
-        setDone(idString, false, tasks.entrySet());
+        setDone(idString, false, project.getAll().entrySet());
     }
 
     private void setDone(String idString, boolean done, Set<Map.Entry<String, Tasks>> tasks) {
         int id = Integer.parseInt(idString);
-        for (Map.Entry<String, Tasks> project : tasks) {
-            for (Task task :project.getValue()) {
+        for (Map.Entry<String, Tasks> projectEntry : tasks) {
+            for (Task task :projectEntry.getValue()) {
                 if (task.getId() == id) {
                     task.setDone(done);
                     return;
