@@ -3,91 +3,97 @@ package com.codurance.training.tasks;
 import junit.framework.TestCase;
 import org.junit.Test;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.io.StringWriter;
 
 public class UncheckCommandTest extends TestCase {
-
-    private StringWriter writer;
-    private TaskList taskList;
-    private AddCommand addCommand;
-    private CheckCommand checkCommand;
+    private Projects projects;
     private UncheckCommand uncheckCommand;
 
+    private final ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+
     @Test
-    public void testExecute_UncheckTask_ShouldMarkTaskAsUndone() throws Exception {
-        writer = new StringWriter();
-        taskList = new TaskList(writer);
-        addCommand = new AddCommand(taskList);
-        checkCommand = new CheckCommand(taskList);
-        uncheckCommand = new UncheckCommand(taskList);
+    public void testExecute_ShouldMarkTaskAsUndone() {
+        System.setOut(new PrintStream(outputStream));
+        projects = new Projects();
+        uncheckCommand = new UncheckCommand(projects);
 
-        addCommand.execute("project Office");
-        addCommand.execute("task Office Pay bills");
+        // Create project and add some tasks
+        projects.addProject("Office", new Tasks());
+        Tasks officeTasks = projects.getTask("Office");
+        officeTasks.add(new Task(1, "Prepare report", true));
+        officeTasks.add(new Task(2, "Pay bills", true));
+        // Before uncheck, both are done
+        assertTrue(projects.getTask("Office").get(0).isDone());
+        assertTrue(projects.getTask("Office").get(1).isDone());
 
-        checkCommand.execute("1");        // mark task as done
-        uncheckCommand.execute("1");      // then uncheck
+        uncheckCommand.execute("1");
 
-        taskList.show();
-        String output = writer.toString();
-
-        assertTrue("Task should be marked as undone", output.contains("[ ] 1: Pay bills"));
+        // Task 1 should now be undone
+        assertFalse("Task 1 should be marked as undone.", projects.getTask("Office").get(0).isDone());
+        // Task 2 remains done
+        assertTrue("Task 2 should remain done.", projects.getTask("Office").get(1).isDone());
     }
 
     @Test
-    public void testExecute_UncheckTaskTwice_ShouldRemainUndone() throws Exception {
-        writer = new StringWriter();
-        taskList = new TaskList(writer);
-        addCommand = new AddCommand(taskList);
-        checkCommand = new CheckCommand(taskList);
-        uncheckCommand = new UncheckCommand(taskList);
+    public void testExecute_ShouldDoNothingForUnknownTaskId() {
+        System.setOut(new PrintStream(outputStream));
+        projects = new Projects();
+        uncheckCommand = new UncheckCommand(projects);
 
-        addCommand.execute("project Office");
-        addCommand.execute("task Office Code feature");
+        // Create project and add some tasks
+        projects.addProject("Office", new Tasks());
+        Tasks officeTasks = projects.getTask("Office");
+        officeTasks.add(new Task(1, "Prepare report", true));
+        officeTasks.add(new Task(2, "Pay bills", true));
+        uncheckCommand.execute("99"); // ID not found
 
-        uncheckCommand.execute("1");      // first uncheck
-        uncheckCommand.execute("1");      // second uncheck (idempotent)
+        String output = outputStream.toString().trim();
+        assertTrue(output.contains("Could not find a task with an ID of 99"));
 
-        taskList.show();
-        String output = writer.toString();
-
-        assertTrue("Task should remain undone after unchecking again", output.contains("[ ] 1: Code feature"));
+        // Ensure nothing changes
+        assertTrue(projects.getTask("Office").get(0).isDone());
+        assertTrue(projects.getTask("Office").get(1).isDone());
     }
 
     @Test
-    public void testExecute_UncheckNonExistentTask_ShouldNotChangeAnything() throws Exception {
-        writer = new StringWriter();
-        taskList = new TaskList(writer);
-        addCommand = new AddCommand(taskList);
-        checkCommand = new CheckCommand(taskList);
-        uncheckCommand = new UncheckCommand(taskList);
+    public void testExecute_ShouldHandleMultipleUncheckCallsGracefully() {
+        System.setOut(new PrintStream(outputStream));
+        projects = new Projects();
+        uncheckCommand = new UncheckCommand(projects);
 
-        addCommand.execute("project Office");
-        addCommand.execute("task Office Task1");
+        // Create project and add some tasks
+        projects.addProject("Office", new Tasks());
+        Tasks officeTasks = projects.getTask("Office");
+        officeTasks.add(new Task(1, "Prepare report", true));
+        officeTasks.add(new Task(2, "Pay bills", true));
+        uncheckCommand.execute("1");
+        uncheckCommand.execute("1"); // Repeat
+        uncheckCommand.execute("1"); // Repeat again
 
-        uncheckCommand.execute("99");     // non-existent ID
-
-        taskList.show();
-        String output = writer.toString();
-
-        assertTrue("Task should remain unchanged if ID doesn't exist", output.contains("[ ] 1: Task1"));
+        assertFalse("Repeated uncheck should keep task undone.", projects.getTask("Office").get(0).isDone());
     }
 
     @Test
-    public void testExecute_UncheckWithIdZero_ShouldNotChangeAnything() throws Exception {
-        writer = new StringWriter();
-        taskList = new TaskList(writer);
-        addCommand = new AddCommand(taskList);
-        checkCommand = new CheckCommand(taskList);
-        uncheckCommand = new UncheckCommand(taskList);
+    public void testExecute_ShouldNotAffectOtherProjects() {
+        System.setOut(new PrintStream(outputStream));
+        projects = new Projects();
+        uncheckCommand = new UncheckCommand(projects);
 
-        addCommand.execute("project Office");
-        addCommand.execute("task Office TaskZero");
+        // Create project and add some tasks
+        projects.addProject("Office", new Tasks());
+        Tasks officeTasks = projects.getTask("Office");
+        officeTasks.add(new Task(1, "Prepare report", true));
+        officeTasks.add(new Task(2, "Pay bills", true));
+        // Add a second project
+        projects.addProject("Home", new Tasks());
+        projects.getTask("Home").add(new Task(3, "Clean room", true));
 
-        uncheckCommand.execute("0");      // invalid ID
+        // Uncheck a task in Office project
+        uncheckCommand.execute("1");
 
-        taskList.show();
-        String output = writer.toString();
-
-        assertTrue("Task should remain undone for ID 0", output.contains("[ ] 1: TaskZero"));
+        assertFalse("Task 1 (Office) should be undone.", projects.getTask("Office").get(0).isDone());
+        assertTrue("Task 3 (Home) should remain done.", projects.getTask("Home").get(0).isDone());
     }
 }

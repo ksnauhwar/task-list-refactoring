@@ -1,77 +1,93 @@
 package com.codurance.training.tasks;
 
-import junit.framework.TestCase;
+import org.junit.Before;
 import org.junit.Test;
 
-import java.io.StringWriter;
+import static org.junit.Assert.*;
 
-public class AddCommandTest extends TestCase {
+public class AddCommandTest {
 
     private TaskList taskList;
-    private StringWriter writer;
+    private Projects projects;
     private AddCommand addCommand;
 
     @Test
-    public void testExecute_AddProject_ShouldShowProjectName() throws Exception {
-        writer = new StringWriter();
-        taskList = new TaskList(writer);
-        addCommand = new AddCommand(taskList);
+    public void shouldAddNewProject() {
+        projects = new Projects();
+        taskList = new TaskList(null); // pass null Writer since AddCommand doesn't write
+        addCommand = new AddCommand(taskList, projects);
 
         addCommand.execute("project Office");
 
-        taskList.show();
-        String output = writer.toString();
-
-        assertTrue("Output should contain the project name", output.contains("Office"));
+        // Project should exist
+        Tasks officeTasks = projects.getTask("Office");
+        assertNotNull("Project 'Office' should be created", officeTasks);
+        assertEquals("New project should have 0 tasks initially", 0, officeTasks.size());
     }
 
     @Test
-    public void testExecute_AddTask_ShouldShowTaskUnderProject() throws Exception {
-        writer = new StringWriter();
-        taskList = new TaskList(writer);
-        addCommand = new AddCommand(taskList);
+    public void shouldAddTaskToExistingProject() {
+        projects = new Projects();
+        taskList = new TaskList(null); // pass null Writer since AddCommand doesn't write
+        addCommand = new AddCommand(taskList, projects);
 
         addCommand.execute("project Office");
         addCommand.execute("task Office Prepare report");
 
-        taskList.show();
-        String output = writer.toString();
+        Tasks officeTasks = projects.getTask("Office");
+        assertEquals(1, officeTasks.size());
 
-        assertTrue("Output should contain project name", output.contains("Office"));
-        assertTrue("Output should contain task description", output.contains("Prepare report"));
-        assertTrue("Output should show task as not done", output.contains("[ ] 1: Prepare report"));
+        Task task = officeTasks.get(0);
+        assertEquals("Prepare report", task.getDescription());
+        assertFalse("New task should not be done", task.isDone());
+        assertEquals(1, task.getId());
     }
 
     @Test
-    public void testExecute_AddMultipleTasks_ShouldShowAllTasks() throws Exception {
-        writer = new StringWriter();
-        taskList = new TaskList(writer);
-        addCommand = new AddCommand(taskList);
+    public void shouldAddMultipleTasksToProject() {
+        projects = new Projects();
+        taskList = new TaskList(null); // pass null Writer since AddCommand doesn't write
+        addCommand = new AddCommand(taskList, projects);
 
         addCommand.execute("project Office");
-        addCommand.execute("task Office Task1");
-        addCommand.execute("task Office Task2");
+        addCommand.execute("task Office Prepare report");
+        addCommand.execute("task Office Send emails");
 
-        taskList.show();
-        String output = writer.toString();
+        Tasks officeTasks = projects.getTask("Office");
+        assertEquals(2, officeTasks.size());
 
-        assertTrue("Output should contain Task1", output.contains("[ ] 1: Task1"));
-        assertTrue("Output should contain Task2", output.contains("[ ] 2: Task2"));
+        assertEquals("Prepare report", officeTasks.get(0).getDescription());
+        assertEquals("Send emails", officeTasks.get(1).getDescription());
+
+        assertEquals(1, officeTasks.get(0).getId());
+        assertEquals(2, officeTasks.get(1).getId());
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void shouldThrowExceptionWhenAddingTaskToUnknownProject() {
+        projects = new Projects();
+        taskList = new TaskList(null); // pass null Writer since AddCommand doesn't write
+        addCommand = new AddCommand(taskList, projects);
+
+        addCommand.execute("task NonExistentProject Do something");
     }
 
     @Test
-    public void testExecute_AddTaskToUnknownProject_ShouldNotCrash() throws Exception {
-        writer = new StringWriter();
-        taskList = new TaskList(writer);
-        addCommand = new AddCommand(taskList);
+    public void taskIdsShouldIncrementGlobally() {
+        projects = new Projects();
+        taskList = new TaskList(null); // pass null Writer since AddCommand doesn't write
+        addCommand = new AddCommand(taskList, projects);
 
-        try {
-            addCommand.execute("task UnknownProject Do something");
-        } catch (IllegalArgumentException e) {
-            // Expected exception
-            return;
-        }
-        // Fail if no exception
-        throw new AssertionError("Expected IllegalArgumentException for unknown project");
+        addCommand.execute("project Office");
+        addCommand.execute("project Home");
+
+        addCommand.execute("task Office Task1");
+        addCommand.execute("task Home Task2");
+
+        Task task1 = projects.getTask("Office").get(0);
+        Task task2 = projects.getTask("Home").get(0);
+
+        assertEquals(1, task1.getId());
+        assertEquals(2, task2.getId());
     }
 }

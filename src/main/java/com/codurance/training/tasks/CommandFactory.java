@@ -17,9 +17,9 @@ public class CommandFactory {
     public Command getCommand(String commandName){
         return switch(commandName){
             case "show" -> new ShowCommand(projects, writer);
-            case "add" -> new AddCommand(taskList);
-            case "check" -> new CheckCommand(taskList);
-            case "uncheck" -> new UncheckCommand(taskList);
+            case "add" -> new AddCommand(taskList, projects);
+            case "check" -> new CheckCommand(projects);
+            case "uncheck" -> new UncheckCommand(projects);
             default -> throw new IllegalArgumentException("Unknown command : " + commandName);
 
         };

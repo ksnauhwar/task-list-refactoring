@@ -2,88 +2,88 @@ package com.codurance.training.tasks;
 
 import junit.framework.TestCase;
 import org.junit.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
-import java.io.StringWriter;
 
 public class CheckCommandTest extends TestCase {
 
-    private TaskList taskList;
+    private Projects projects;
     private CheckCommand checkCommand;
-    private AddCommand addCommand;
-    private StringWriter writer;
 
     @Test
-    public void testExecute_CheckTask_ShouldMarkTaskAsDone() throws Exception {
-        writer = new StringWriter();
-        taskList = new TaskList(writer);
-        checkCommand = new CheckCommand(taskList);
-        addCommand = new AddCommand(taskList);
+    public void testShouldMarkCorrectTaskAsDone() {
+        projects = new Projects();
+        checkCommand = new CheckCommand(projects);
 
-        addCommand.execute("project Office");
-        addCommand.execute("task Office Prepare report");
+        // Setup: create one project with two undone tasks
+        projects.addProject("Office", new Tasks());
+        projects.getTask("Office").add(new Task(1, "Prepare report", false));
+        projects.getTask("Office").add(new Task(2, "Send emails", false));
 
-        checkCommand.execute("1"); // mark task 1 as done
-
-        taskList.show();
-        String output = writer.toString();
-
-        assertTrue("Output should contain the task marked as done", output.contains("[x] 1: Prepare report"));
-    }
-
-    @Test
-    public void testExecute_CheckTaskTwice_ShouldRemainDone() throws Exception {
-        writer = new StringWriter();
-        taskList = new TaskList(writer);
-        checkCommand = new CheckCommand(taskList);
-        addCommand = new AddCommand(taskList);
-
-        addCommand.execute("project Office");
-        addCommand.execute("task Office Deploy system");
-
+        // Act
         checkCommand.execute("1");
-        checkCommand.execute("1"); // idempotent check
 
-        taskList.show();
-        String output = writer.toString();
+        // Assert
+        Tasks officeTasks = projects.getTask("Office");
+        Task firstTask = officeTasks.get(0);
+        Task secondTask = officeTasks.get(1);
 
-        assertTrue("Task should remain done after checking again", output.contains("[x] 1: Deploy system"));
+        assertTrue("Task with ID 1 should be marked as done", firstTask.isDone());
+        assertFalse("Other tasks should remain undone", secondTask.isDone());
     }
 
     @Test
-    public void testExecute_CheckNonExistentTask_ShouldNotChangeAnything() throws Exception {
-        writer = new StringWriter();
-        taskList = new TaskList(writer);
-        checkCommand = new CheckCommand(taskList);
-        addCommand = new AddCommand(taskList);
+    public void testShouldDoNothingIfTaskIdNotFound() {
+        projects = new Projects();
+        checkCommand = new CheckCommand(projects);
 
-        addCommand.execute("project Office");
-        addCommand.execute("task Office Task1");
+        // Setup: create one project with two undone tasks
+        projects.addProject("Office", new Tasks());
+        projects.getTask("Office").add(new Task(1, "Prepare report", false));
+        projects.getTask("Office").add(new Task(2, "Send emails", false));
 
-        checkCommand.execute("99"); // non-existent ID
+        // Capture initial states
+        Tasks officeTasks = projects.getTask("Office");
+        boolean[] beforeStates = new boolean[officeTasks.size()];
+        for (int i = 0; i < officeTasks.size(); i++) {
+            beforeStates[i] = officeTasks.get(i).isDone();
+        }
 
-        taskList.show();
-        String output = writer.toString();
+        // Act (nonexistent ID)
+        assertDoesNotThrow(() -> checkCommand.execute("999"));
 
-        // Task should remain unchecked
-        assertTrue("Task should remain unchecked if ID doesn't exist", output.contains("[ ] 1: Task1"));
+        // Assert: all states unchanged
+        int i = 0;
+        for (Task task : officeTasks) {
+            assertEquals("Nonexistent ID should not alter any task state", beforeStates[i++], task.isDone());
+        }
     }
 
     @Test
-    public void testExecute_CheckWithIdZero_ShouldNotChangeAnything() throws Exception {
-        writer = new StringWriter();
-        taskList = new TaskList(writer);
-        checkCommand = new CheckCommand(taskList);
-        addCommand = new AddCommand(taskList);
+    public void testShouldHandleInvalidIdInputGracefully() {
+        projects = new Projects();
+        checkCommand = new CheckCommand(projects);
 
-        addCommand.execute("project Office");
-        addCommand.execute("task Office TaskZero");
+        // Setup: create one project with two undone tasks
+        projects.addProject("Office", new Tasks());
+        projects.getTask("Office").add(new Task(1, "Prepare report", false));
+        projects.getTask("Office").add(new Task(2, "Send emails", false));
 
-        checkCommand.execute("0");
-
-        taskList.show();
-        String output = writer.toString();
-
-        assertTrue("Task should remain unchecked for ID 0", output.contains("[ ] 1: TaskZero"));
+        assertThrows(NumberFormatException.class, () -> checkCommand.execute("abc"),
+                "Invalid input should throw NumberFormatException");
     }
 
+    @Test
+    public void testShouldHandleZeroOrNegativeIdsGracefully() {
+        projects = new Projects();
+        checkCommand = new CheckCommand(projects);
+
+        // Setup: create one project with two undone tasks
+        projects.addProject("Office", new Tasks());
+        projects.getTask("Office").add(new Task(1, "Prepare report", false));
+        projects.getTask("Office").add(new Task(2, "Send emails", false));
+
+        assertDoesNotThrow(() -> checkCommand.execute("0"));
+        assertDoesNotThrow(() -> checkCommand.execute("-5"));
+    }
 }

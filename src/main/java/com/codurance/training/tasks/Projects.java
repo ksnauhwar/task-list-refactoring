@@ -17,7 +17,7 @@ public class Projects{
         }
     }
 
-    public void addProject(String name, ArrayList<Object> objects) {
+    public void addProject(String name, Tasks objects) {
         projects.put(name, new Tasks());
     }
 

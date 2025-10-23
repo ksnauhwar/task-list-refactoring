@@ -13,7 +13,7 @@ public class ProjectsTest extends TestCase {
     @Test
     public void testAddProject_ShouldCreateNewProjectEntry() {
         project = new Projects();
-        project.addProject("Backend", new java.util.ArrayList<>());
+        project.addProject("Backend", new Tasks());
 
         assertNotNull("Project should be created", project.getTask("Backend"));
         assertTrue("Projects map should contain 'Backend'", project.getAll().containsKey("Backend"));
@@ -22,7 +22,7 @@ public class ProjectsTest extends TestCase {
     @Test
     public void testGetTask_ShouldReturnTasksObject() {
         project = new Projects();
-        project.addProject("Frontend", new java.util.ArrayList<>());
+        project.addProject("Frontend", new Tasks());
 
         Tasks tasks = project.getTask("Frontend");
 
@@ -33,8 +33,8 @@ public class ProjectsTest extends TestCase {
     @Test
     public void testGetAll_ShouldReturnAllProjects() {
         project = new Projects();
-        project.addProject("ProjectA", new java.util.ArrayList<>());
-        project.addProject("ProjectB", new java.util.ArrayList<>());
+        project.addProject("ProjectA", new Tasks());
+        project.addProject("ProjectB", new Tasks());
 
         Map<String, Tasks> all = project.getAll();
 
@@ -46,7 +46,7 @@ public class ProjectsTest extends TestCase {
     @Test
     public void testFormatProjects_ShouldWriteFormattedOutput() throws Exception {
         project = new Projects();
-        project.addProject("UI", new java.util.ArrayList<>());
+        project.addProject("UI", new Tasks());
         Tasks uiTasks = project.getTask("UI");
         uiTasks.add(new Task(1, "Build login screen", false));
         uiTasks.add(new Task(2, "Add validation", true));
