@@ -1,5 +1,8 @@
 package com.codurance.training.tasks;
 
+import java.util.List;
+import java.util.Map;
+
 public final class Task {
     private final long id;
     private final String description;
@@ -26,4 +29,5 @@ public final class Task {
     public void setDone(boolean done) {
         this.done = done;
     }
+
 }
