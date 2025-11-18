@@ -4,9 +4,6 @@ import java.io.IOException;
 import java.io.Writer;
 import java.util.*;
 
-import static java.lang.System.lineSeparator;
-import static java.lang.System.out;
-
 public final class TaskList {
 
     private final Projects projects = new Projects();

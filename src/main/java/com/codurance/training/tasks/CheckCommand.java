@@ -1,7 +1,6 @@
 package com.codurance.training.tasks;
 
 import java.util.Map;
-import java.util.Set;
 
 import static java.lang.System.out;
 

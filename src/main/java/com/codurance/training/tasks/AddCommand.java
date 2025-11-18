@@ -1,7 +1,5 @@
 package com.codurance.training.tasks;
 
-import java.util.ArrayList;
-
 public class AddCommand implements Command{
 
     private final TaskList taskList;
