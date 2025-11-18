@@ -1,0 +1,14 @@
+package com.codurance.training.tasks;
+
+import java.io.IOException;
+import java.io.Writer;
+import java.util.ArrayList;
+
+public class Tasks extends ArrayList<Task> {
+
+    void format(Writer writer) throws IOException {
+        for (Task task : this) {
+            writer.write(String.format("[%c] %d: %s%n", (task.isDone() ? 'x' : ' '), task.getId(), task.getDescription()));
+        }
+    }
+}

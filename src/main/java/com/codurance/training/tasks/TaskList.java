@@ -1,101 +1,47 @@
 package com.codurance.training.tasks;
 
-import java.io.IOException;
 import java.io.Writer;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
-
-import static java.lang.System.out;
 
 public final class TaskList {
 
-    private final Map<String, List<Task>> tasks = new LinkedHashMap<>();
+    private final Projects projects = new Projects();
     private final Writer writer;
     private long lastId = 0;
+    private final Map<String, Command> commands;
 
     public TaskList(Writer writer) {
         this.writer = writer;
+        this.commands = initializeCommands();
+    }
+
+    private Map<String, Command> initializeCommands() {
+        Map<String, Command> cmds = new HashMap<>();
+        cmds.put("show", new ShowCommand(writer, this));
+        cmds.put("add", new AddCommand(this));
+        cmds.put("check", new CheckCommand(true, this));
+        cmds.put("uncheck", new CheckCommand(false, this));
+        return cmds;
     }
 
     public void execute(String commandLine) throws Exception {
         String[] commandRest = commandLine.split(" ", 2);
         String command = commandRest[0];
-        switch (command) {
-            case "show":
-                show();
-                break;
-            case "add":
-                add(commandRest[1]);
-                break;
-            case "check":
-                check(commandRest[1]);
-                break;
-            case "uncheck":
-                uncheck(commandRest[1]);
-                break;
-            default:
-                throw new IllegalArgumentException("Unknown command: " + command);
+        String args = commandRest.length > 1 ? commandRest[1] : "";
+
+        Command cmd = commands.get(command);
+        if (cmd == null) {
+            throw new IllegalArgumentException("Unknown command: " + command);
         }
+        cmd.execute(args);
     }
 
-    private void show() throws IOException {
-        for (Map.Entry<String, List<com.codurance.training.tasks.Task>> project : tasks.entrySet()) {
-            writer.write(project.getKey());
-            writer.write("\n");
-            for (com.codurance.training.tasks.Task task : project.getValue()) {
-                writer.write(String.format("[%c] %d: %s%n", (task.isDone() ? 'x' : ' '), task.getId(), task.getDescription()));
-            }
-        }
-    }
-
-    private void add(String commandLine) {
-        String[] subcommandRest = commandLine.split(" ", 2);
-        String subcommand = subcommandRest[0];
-        if (subcommand.equals("project")) {
-            addProject(subcommandRest[1]);
-        } else if (subcommand.equals("task")) {
-            String[] projectTask = subcommandRest[1].split(" ", 2);
-            addTask(projectTask[0], projectTask[1]);
-        }
-    }
-
-    private void addProject(String name) {
-        tasks.put(name, new ArrayList<>());
-    }
-
-    private void addTask(String project, String description) {
-        List<com.codurance.training.tasks.Task> projectTasks = tasks.get(project);
-        if (projectTasks == null) {
-            throw new IllegalArgumentException("Unknown project: " + project);
-        }
-        projectTasks.add(new com.codurance.training.tasks.Task(nextId(), description, false));
-    }
-
-    private void check(String idString) {
-        setDone(idString, true);
-    }
-
-    private void uncheck(String idString) {
-        setDone(idString, false);
-    }
-
-    private void setDone(String idString, boolean done) {
-        int id = Integer.parseInt(idString);
-        for (Map.Entry<String, List<com.codurance.training.tasks.Task>> project : tasks.entrySet()) {
-            for (com.codurance.training.tasks.Task task : project.getValue()) {
-                if (task.getId() == id) {
-                    task.setDone(done);
-                    return;
-                }
-            }
-        }
-        out.printf("Could not find a task with an ID of %d.", id);
-        out.println();
-    }
-
-    private long nextId() {
+    long nextId() {
         return ++lastId;
+    }
+
+    Projects getProjects() {
+        return projects;
     }
 }
