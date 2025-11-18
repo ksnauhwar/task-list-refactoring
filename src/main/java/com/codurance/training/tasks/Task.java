@@ -1,6 +1,6 @@
 package com.codurance.training.tasks;
 
-public final class Task {
+public final class Task{
     private final long id;
     private final String description;
     private boolean done;
@@ -25,5 +25,11 @@ public final class Task {
 
     public void setDone(boolean done) {
         this.done = done;
+    }
+
+    @Override
+    public String toString(){
+        Task task = new Task(id, description, done);
+        return String.format("[%c] %d: %s%n", (task.isDone() ? 'x' : ' '), task.getId(), task.getDescription());
     }
 }
